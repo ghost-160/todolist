@@ -1,0 +1,64 @@
+{% extends 'tasks/base.html' %}
+
+{% block title %}Login - Task Management{% endblock %}
+
+{% block content %}
+<div class="container-wrapper">
+    <div class="card" style="max-width: 450px; width: 100%;">
+        <div class="card-header">
+            <h2><i class="fas fa-sign-in-alt"></i> Welcome Back</h2>
+            <p style="margin-top: 10px; opacity: 0.9; margin: 10px 0 0 0;">Sign in to your account</p>
+        </div>
+        <div class="card-body p-4">
+            {% if form.non_field_errors %}
+                <div class="alert alert-danger" role="alert">
+                    <strong><i class="fas fa-exclamation-circle"></i> Login Failed:</strong>
+                    {% for error in form.non_field_errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <form method="POST" class="form-group">
+                {% csrf_token %}
+
+                <!-- Phone Number Field -->
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.phone_number.id_for_label }}">Phone Number</label>
+                    {{ form.phone_number }}
+                    {% if form.phone_number.errors %}
+                        <div class="errorlist">
+                            {% for error in form.phone_number.errors %}
+                                <li><i class="fas fa-times-circle"></i> {{ error }}</li>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Password Field -->
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.password.id_for_label }}">Password</label>
+                    {{ form.password }}
+                    {% if form.password.errors %}
+                        <div class="errorlist">
+                            {% for error in form.password.errors %}
+                                <li><i class="fas fa-times-circle"></i> {{ error }}</li>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Submit Button -->
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-arrow-right"></i> Login
+                </button>
+            </form>
+
+            <!-- Signup Link -->
+            <div class="auth-link">
+                Don't have an account? <a href="{% url 'signup' %}">Sign up here</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

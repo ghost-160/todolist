@@ -1,0 +1,109 @@
+{% extends 'tasks/base.html' %}
+
+{% block title %}Sign Up - Task Management{% endblock %}
+
+{% block content %}
+<div class="container-wrapper">
+    <div class="card" style="max-width: 450px; width: 100%;">
+        <div class="card-header">
+            <h2><i class="fas fa-user-plus"></i> Create Account</h2>
+            <p style="margin-top: 10px; opacity: 0.9; margin: 10px 0 0 0;">Join TaskMaster today</p>
+        </div>
+        <div class="card-body p-4">
+            {% if form.non_field_errors %}
+                <div class="alert alert-danger" role="alert">
+                    <strong><i class="fas fa-exclamation-circle"></i> Error:</strong>
+                    {% for error in form.non_field_errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <form method="POST" class="form-group">
+                {% csrf_token %}
+
+                <!-- Username Field -->
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.username.id_for_label }}">Username</label>
+                    {{ form.username }}
+                    {% if form.username.errors %}
+                        <div class="errorlist">
+                            {% for error in form.username.errors %}
+                                <li><i class="fas fa-times-circle"></i> {{ error }}</li>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    {% if form.username.help_text %}
+                        <small class="help-text">{{ form.username.help_text|safe }}</small>
+                    {% endif %}
+                </div>
+
+                <!-- Phone Number Field -->
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.phone_number.id_for_label }}">Phone Number</label>
+                    {{ form.phone_number }}
+                    {% if form.phone_number.errors %}
+                        <div class="errorlist">
+                            {% for error in form.phone_number.errors %}
+                                <li><i class="fas fa-times-circle"></i> {{ error }}</li>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    <small class="help-text">Format: +1234567890 or (123) 456-7890</small>
+                </div>
+
+                <!-- Password Field -->
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.password.id_for_label }}">Password</label>
+                    {{ form.password }}
+                    {% if form.password.errors %}
+                        <div class="errorlist">
+                            {% for error in form.password.errors %}
+                                <li><i class="fas fa-times-circle"></i> {{ error }}</li>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        {% if form.password.help_text %}
+                            <small class="help-text" data-toggle="tooltip" title="{{ form.password.help_text }}">
+                                <i class="fas fa-info-circle"></i> {{ form.password.help_text|safe }}
+                            </small>
+                        {% endif %}
+                    {% endif %}
+                </div>
+
+                <!-- Confirm Password Field -->
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.confirm_password.id_for_label }}">Confirm Password</label>
+                    {{ form.confirm_password }}
+                    {% if form.confirm_password.errors %}
+                        <div class="errorlist">
+                            {% for error in form.confirm_password.errors %}
+                                <li><i class="fas fa-times-circle"></i> {{ error }}</li>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Non-field errors (password mismatch, etc.) -->
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger" role="alert">
+                        {% for error in form.non_field_errors %}
+                            <i class="fas fa-exclamation-circle"></i> {{ error }}
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <!-- Submit Button -->
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-check-circle"></i> Create Account
+                </button>
+            </form>
+
+            <!-- Login Link -->
+            <div class="auth-link">
+                Already have an account? <a href="{% url 'login' %}">Login here</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

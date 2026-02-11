@@ -1,0 +1,567 @@
+{% extends 'tasks/base.html' %}
+{% load dict_lookup %}
+
+{% block title %}Home - Task Management{% endblock %}
+
+{% block extra_css %}
+<style>
+    .home-container {
+        background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+        min-height: 100vh;
+        padding: 30px 20px;
+    }
+
+    .calendar-section {
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+        padding: 30px;
+        margin-bottom: 30px;
+    }
+
+    .calendar-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+    }
+
+    .calendar-title {
+        font-size: 28px;
+        font-weight: 700;
+        color: var(--primary-color);
+    }
+
+    .calendar-nav {
+        display: flex;
+        gap: 10px;
+    }
+
+    .calendar-nav button {
+        padding: 8px 15px;
+        border: none;
+        background: var(--primary-color);
+        color: white;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .calendar-nav button:hover {
+        background: var(--secondary-color);
+        transform: translateY(-2px);
+    }
+
+    .weekdays {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+
+    .weekday {
+        text-align: center;
+        font-weight: 700;
+        color: var(--primary-color);
+        padding: 10px;
+        font-size: 14px;
+    }
+
+    .calendar-grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 10px;
+    }
+
+    .calendar-day {
+        aspect-ratio: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        border: 2px solid var(--border-color);
+        border-radius: 10px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        background: white;
+        font-weight: 600;
+        position: relative;
+        min-height: 80px;
+    }
+
+    .calendar-day.empty {
+        cursor: default;
+        background: var(--light-bg);
+        border-color: transparent;
+    }
+
+    .calendar-day.past {
+        cursor: not-allowed;
+        background: #f0f0f0;
+        color: #cbd5e0;
+        border-color: #e2e8f0;
+    }
+
+    .calendar-day.today {
+        background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+        color: white;
+        border-color: var(--primary-color);
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+    }
+
+    .calendar-day.future {
+        color: #2d3748;
+        border-color: var(--border-color);
+    }
+
+    .calendar-day.future:hover {
+        border-color: var(--primary-color);
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.2);
+        background: #f7fafc;
+    }
+
+    .calendar-day.selected {
+        background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+        color: white;
+        border-color: var(--primary-color);
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .calendar-day.has-tasks {
+        position: relative;
+    }
+
+    .calendar-day.has-tasks::after {
+        content: '';
+        position: absolute;
+        bottom: 5px;
+        right: 5px;
+        width: 8px;
+        height: 8px;
+        background: var(--warning-color);
+        border-radius: 50%;
+    }
+
+    .calendar-day.has-completed-tasks::after {
+        background: var(--success-color);
+    }
+
+    .calendar-day-number {
+        font-size: 18px;
+        margin-bottom: 5px;
+    }
+
+    .calendar-day-indicator {
+        font-size: 11px;
+        opacity: 0.8;
+    }
+
+    .tasks-section {
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+        padding: 30px;
+        margin-bottom: 30px;
+    }
+
+    .tasks-header {
+        font-size: 22px;
+        font-weight: 700;
+        color: var(--primary-color);
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .task-date {
+        font-size: 18px;
+        color: var(--primary-color);
+        font-weight: 600;
+        margin-bottom: 20px;
+    }
+
+    .task-form {
+        margin-bottom: 25px;
+        padding: 20px;
+        background: var(--light-bg);
+        border-radius: 10px;
+    }
+
+    .task-form textarea {
+        max-height: 100px;
+        resize: none;
+    }
+
+    .task-form .btn-primary {
+        margin-top: 10px;
+        width: 100%;
+    }
+
+    .task-item {
+        padding: 15px;
+        border-left: 4px solid var(--warning-color);
+        background: white;
+        border-radius: 8px;
+        margin-bottom: 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        transition: all 0.3s ease;
+        border: 1px solid var(--border-color);
+    }
+
+    .task-item:hover {
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    .task-item.completed {
+        border-left-color: var(--success-color);
+        background: #f0fdf4;
+    }
+
+    .task-item.completed .task-description {
+        text-decoration: line-through;
+        color: #a0aec0;
+    }
+
+    .task-description {
+        flex: 1;
+        color: #2d3748;
+        font-weight: 500;
+    }
+
+    .task-actions {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+    }
+
+    .task-badge {
+        padding: 4px 10px;
+        background: var(--warning-color);
+        color: white;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .task-badge.completed {
+        background: var(--success-color);
+    }
+
+    .task-actions button {
+        padding: 6px 12px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+
+    .btn-complete {
+        background: var(--success-color);
+        color: white;
+    }
+
+    .btn-complete:hover {
+        background: #38a169;
+        transform: translateY(-2px);
+    }
+
+    .btn-delete {
+        background: var(--danger-color);
+        color: white;
+    }
+
+    .btn-delete:hover {
+        background: #e53e3e;
+        transform: translateY(-2px);
+    }
+
+    .no-tasks {
+        text-align: center;
+        padding: 40px 20px;
+        color: #a0aec0;
+    }
+
+    .no-tasks-icon {
+        font-size: 48px;
+        margin-bottom: 15px;
+        opacity: 0.5;
+    }
+
+    .select-date-message {
+        text-align: center;
+        padding: 40px 20px;
+        color: #718096;
+    }
+
+    .select-date-icon {
+        font-size: 48px;
+        margin-bottom: 15px;
+        color: var(--primary-color);
+    }
+
+    .alert {
+        border-radius: 8px;
+        border: none;
+        margin-bottom: 20px;
+    }
+
+    @media (max-width: 768px) {
+        .calendar-section {
+            padding: 20px;
+        }
+
+        .tasks-section {
+            padding: 20px;
+        }
+
+        .calendar-day {
+            min-height: 70px;
+            font-size: 14px;
+        }
+
+        .calendar-nav {
+            flex-wrap: wrap;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="home-container">
+    <div class="container">
+        <!-- Alerts -->
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}" role="alert">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        {% if error %}
+            <div class="alert alert-danger" role="alert">
+                <i class="fas fa-exclamation-circle"></i> {{ error }}
+            </div>
+        {% endif %}
+
+        <!-- Calendar Section -->
+        <div class="calendar-section">
+            <div class="calendar-header">
+                <h2 class="calendar-title">
+                    <i class="fas fa-calendar-alt"></i> {{ month_name }} {{ year }}
+                </h2>
+                <div class="calendar-nav">
+                    <a href="?month={% if month == 1 %}12{% else %}{{ month|add:'-1' }}{% endif %}&year={% if month == 1 %}{{ year|add:'-1' }}{% else %}{{ year }}{% endif %}" class="btn btn-secondary" style="background: var(--primary-color); color: white; padding: 8px 15px; border-radius: 8px; text-decoration: none; font-weight: 600;">
+                        <i class="fas fa-chevron-left"></i> Previous
+                    </a>
+                    <a href="?" class="btn btn-secondary" style="background: var(--primary-color); color: white; padding: 8px 15px; border-radius: 8px; text-decoration: none; font-weight: 600;">
+                        <i class="fas fa-calendar-check"></i> Today
+                    </a>
+                    <a href="?month={% if month == 12 %}1{% else %}{{ month|add:'1' }}{% endif %}&year={% if month == 12 %}{{ year|add:'1' }}{% else %}{{ year }}{% endif %}" class="btn btn-secondary" style="background: var(--primary-color); color: white; padding: 8px 15px; border-radius: 8px; text-decoration: none; font-weight: 600;">
+                        Next <i class="fas fa-chevron-right"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Weekdays Header -->
+            <div class="weekdays">
+                <div class="weekday">Mon</div>
+                <div class="weekday">Tue</div>
+                <div class="weekday">Wed</div>
+                <div class="weekday">Thu</div>
+                <div class="weekday">Fri</div>
+                <div class="weekday">Sat</div>
+                <div class="weekday">Sun</div>
+            </div>
+
+            <!-- Calendar Grid -->
+            <div class="calendar-grid">
+                {% for week in calendar %}
+                    {% for day in week %}
+                        {% if day == 0 %}
+                            <div class="calendar-day empty"></div>
+                        {% else %}
+                            {% with formatted_date=year|stringformat:"04d"|add:"-"|add:month|stringformat:"02d"|add:"-"|add:day|stringformat:"02d" %}
+                                {% if year < today.year or year == today.year and month < today.month or year == today.year and month == today.month and day < today.day %}
+                                    <!-- Past Date - Disabled -->
+                                    <div class="calendar-day past" title="Past dates cannot have tasks">
+                                        <div class="calendar-day-number">{{ day }}</div>
+                                        <div class="calendar-day-indicator">Past</div>
+                                    </div>
+                                {% else %}
+                                    <!-- Today or Future Date - Clickable -->
+                                    <a href="?date={{ formatted_date }}" class="calendar-day {% if day == today.day and month == today.month and year == today.year %}today{% else %}future{% endif %} {% if selected_date == formatted_date %}selected{% endif %}{% if formatted_date in dates_with_pending %} has-tasks{% endif %}{% if formatted_date in dates_with_completed %} has-completed-tasks{% endif %}" onclick="return selectDate('{{ formatted_date }}')">
+                                        <div class="calendar-day-number">{{ day }}</div>
+                                        <div class="calendar-day-indicator">
+                                            {% if day == today.day and month == today.month and year == today.year %}
+                                                Today
+                                            {% elif formatted_date in dates_with_pending %}
+                                                {% with counts=month_tasks|dict_lookup:formatted_date %}
+                                                    {{ counts|dict_lookup:'pending' }} pending
+                                                {% endwith %}
+                                            {% endif %}
+                                        </div>
+                                    </a>
+                                {% endif %}
+                            {% endwith %}
+                        {% endif %}
+                    {% endfor %}
+                {% endfor %}
+            </div>
+
+            <!-- Legend -->
+            <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border-color); font-size: 13px;">
+                <div style="display: flex; gap: 20px; flex-wrap: wrap; color: #718096;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <div style="width: 16px; height: 16px; background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)); border-radius: 3px;"></div>
+                        <span>Today/Selected</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <div style="width: 12px; height: 12px; background: var(--warning-color); border-radius: 50%;"></div>
+                        <span>Has pending tasks</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <div style="width: 12px; height: 12px; background: var(--success-color); border-radius: 50%;"></div>
+                        <span>Has completed tasks</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <div style="width: 16px; height: 16px; background: #f0f0f0; border-radius: 3px; border: 1px solid #e2e8f0;"></div>
+                        <span>Past dates (disabled)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tasks Section -->
+        {% if context_date %}
+            <div class="tasks-section">
+                <div class="tasks-header">
+                    <i class="fas fa-tasks"></i>
+                    Tasks for <span class="task-date">{{ context_date|date:"F j, Y" }}</span>
+                </div>
+
+                {% if context_date >= today %}
+                    <!-- Add Task Form -->
+                    <div class="task-form">
+                        <h5 style="color: #2d3748; margin-bottom: 15px;">
+                            <i class="fas fa-plus-circle"></i> Add New Task
+                        </h5>
+                        <form method="POST" action="{% url 'add_task' %}" id="addTaskForm">
+                            {% csrf_token %}
+                            <input type="hidden" name="date" value="{{ context_date|date:'Y-m-d' }}">
+                            <div class="form-group">
+                                <textarea
+                                    name="task_description"
+                                    class="form-control"
+                                    placeholder="Describe your task..."
+                                    required
+                                    maxlength="500">{{ form.task_description.value|default:'' }}</textarea>
+                                <small style="display: block; margin-top: 5px; color: #718096;">
+                                    <span id="charCount">0</span>/500 characters
+                                </small>
+                            </div>
+                            <button type="submit" class="btn btn-primary" style="margin-top: 10px;">
+                                <i class="fas fa-check"></i> Add Task
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Tasks List -->
+                    {% if tasks %}
+                        <div style="max-height: 600px; overflow-y: auto;">
+                            {% for task in tasks %}
+                                <div class="task-item {% if task.is_marked_completed %}completed{% endif %}">
+                                    <div class="task-description">
+                                        <i class="fas fa-{% if task.is_marked_completed %}check-circle{% else %}circle-notch{% endif %}" style="margin-right: 10px; color: {% if task.is_marked_completed %}var(--success-color){% else %}var(--warning-color){% endif %};"></i>
+                                        {{ task.task_description }}
+                                    </div>
+                                    <div class="task-actions">
+                                        <span class="task-badge {% if task.is_marked_completed %}completed{% endif %}">
+                                            {{ task.get_task_status_display }}
+                                        </span>
+                                        {% if not task.is_marked_completed %}
+                                            <form method="POST" action="{% url 'mark_completed' task.id %}" style="display: inline;">
+                                                {% csrf_token %}
+                                                <button type="submit" class="btn-complete" title="Mark as completed">
+                                                    <i class="fas fa-check"></i> Complete
+                                                </button>
+                                            </form>
+                                        {% endif %}
+                                        <form method="POST" action="{% url 'delete_task' task.id %}" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete this task?');">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn-delete" title="Delete task">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="no-tasks">
+                            <div class="no-tasks-icon">
+                                <i class="fas fa-inbox"></i>
+                            </div>
+                            <p>No tasks for this date yet. Add one to get started!</p>
+                        </div>
+                    {% endif %}
+                {% else %}
+                    <div class="no-tasks">
+                        <div class="no-tasks-icon">
+                            <i class="fas fa-lock"></i>
+                        </div>
+                        <p>Cannot view or add tasks for past dates.</p>
+                    </div>
+                {% endif %}
+            </div>
+        {% else %}
+            <div class="tasks-section">
+                <div class="select-date-message">
+                    <div class="select-date-icon">
+                        <i class="fas fa-hand-pointer"></i>
+                    </div>
+                    <p>Select a date from the calendar to view or add tasks.</p>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Custom Template Filters for Dictionary Lookup -->
+<script>
+    const selectedDate = "{{ selected_date|escapejs }}";
+
+    function selectDate(date) {
+        // Validate the date
+        const dateObj = new Date(date + 'T00:00:00Z');
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        
+        if (dateObj < today) {
+            alert('Cannot access past dates.');
+            return false;
+        }
+        
+        return true;
+    }
+
+    // Character counter
+    document.getElementById('addTaskForm')?.addEventListener('input', function(e) {
+        if (e.target.name === 'task_description') {
+            document.getElementById('charCount').textContent = e.target.value.length;
+        }
+    });
+
+    // Initialize character count
+    const textarea = document.querySelector('textarea[name="task_description"]');
+    if (textarea) {
+        document.getElementById('charCount').textContent = textarea.value.length;
+    }
+</script>
+{% endblock %}
